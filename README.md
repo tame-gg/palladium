@@ -5,6 +5,8 @@
 
 # Palladium
 
+**[Minecraft 26.4.1 preview](ports/26.4.1/README.md)** uses Java 25 and a separate build command, `python3 ports/26.4.1/build.py`. The 1.21.11 build instructions below describe the legacy target.
+
 The tame.gg Minecraft server fork for performance-heavy Paper networks.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/tame-gg/palladium/build.yml?style=for-the-badge&label=build&colorA=151a18&colorB=2e8b57)](https://github.com/tame-gg/palladium/actions/workflows/build.yml)

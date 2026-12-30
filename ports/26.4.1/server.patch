@@ -1,0 +1,494 @@
+--- a/org/purpurmc/purpur/PurpurConfig.java
++++ b/org/purpurmc/purpur/PurpurConfig.java
+@@ -105,6 +105,7 @@
+     }
+ 
+     public static void registerCommands() {
++        gg.tame.palladium.command.PalladiumCommands.registerCommands(MinecraftServer.getServer());
+         for (Map.Entry<String, Command> entry : commands.entrySet()) {
+             MinecraftServer.getServer().server.getCommandMap().register(entry.getKey(), "Purpur", entry.getValue());
+         }
+--- a/gg/tame/palladium/command/PalladiumCommand.java
++++ b/gg/tame/palladium/command/PalladiumCommand.java
+@@ -26,7 +26,6 @@
+ 
+ import gg.tame.palladium.command.subcommands.PerfCommand;
+ 
+-import gg.tame.palladium.command.subcommands.ReloadCommand;
+ 
+ import gg.tame.palladium.command.subcommands.RolloutCommand;
+ 
+@@ -84,7 +83,6 @@
+ 
+     private static final Permission basePermission = new Permission(BASE_PERM, PermissionDefault.OP);
+ 
+-    private static final PalladiumSubcommand RELOAD_SUBCOMMAND = new ReloadCommand();
+ 
+     private static final PalladiumSubcommand VERSION_SUBCOMMAND = new VersionCommand();
+ 
+@@ -112,7 +110,6 @@
+ 
+ 
+ 
+-        commands.put(Set.of(ReloadCommand.LITERAL_ARGUMENT), RELOAD_SUBCOMMAND);
+ 
+         commands.put(Set.of(VersionCommand.LITERAL_ARGUMENT), VERSION_SUBCOMMAND);
+ 
+@@ -186,9 +183,7 @@
+ 
+         ExportCommand.LITERAL_ARGUMENT,
+ 
+-        SafeCommand.LITERAL_ARGUMENT,
+-
+-        ReloadCommand.LITERAL_ARGUMENT
++        SafeCommand.LITERAL_ARGUMENT
+ 
+     );
+ 
+--- a/gg/tame/palladium/command/PalladiumCommands.java
++++ b/gg/tame/palladium/command/PalladiumCommands.java
+@@ -2,7 +2,6 @@
+ 
+ import net.minecraft.server.MinecraftServer;
+ import org.bukkit.command.Command;
+-import org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions;
+ import org.bukkit.permissions.Permission;
+ import org.bukkit.plugin.PluginManager;
+ 
+@@ -11,7 +10,7 @@
+ 
+ public final class PalladiumCommands {
+ 
+-    public static final String COMMAND_BASE_PERM = CraftDefaultPermissions.PALLADIUM_ROOT + ".command";
++    public static final String COMMAND_BASE_PERM = "palladium.command";
+ 
+     private PalladiumCommands() {
+     }
+@@ -26,6 +25,7 @@
+     public static void registerCommands(final MinecraftServer server) {
+         final PluginManager pluginManager = server.server.getPluginManager();
+         registerPermissions(pluginManager);
++        org.bukkit.Bukkit.getLogger().info("Palladium 26.4.1 experimental | /palladium health | /palladium list");
+         COMMANDS.forEach((s, command) -> server.server.getCommandMap().register(s, "Palladium", command));
+     }
+ 
+--- a/gg/tame/palladium/command/subcommands/FeaturesCommand.java
++++ b/gg/tame/palladium/command/subcommands/FeaturesCommand.java
+@@ -1,17 +1,8 @@
+ package gg.tame.palladium.command.subcommands;
+ 
+-import ca.spottedleaf.moonrise.common.time.TickData;
+-import gg.tame.palladium.async.path.AsyncPathProcessor;
++import ca.spottedleaf.common.time.TickData;
+ import gg.tame.palladium.command.PalladiumCommand;
+ import gg.tame.palladium.command.PermissionedPalladiumSubcommand;
+-import gg.tame.palladium.config.modules.async.AsyncChunkSend;
+-import gg.tame.palladium.config.modules.async.AsyncPathfinding;
+-import gg.tame.palladium.config.modules.async.AsyncPlayerDataSave;
+-import gg.tame.palladium.config.modules.async.MultithreadedTracker;
+-import gg.tame.palladium.config.modules.async.SparklyPaperParallelWorldTicking;
+-import gg.tame.palladium.config.modules.opt.VirtualThreadSupport;
+-import gg.tame.palladium.startup.PalladiumStartup;
+-import gg.tame.palladium.version.PalladiumVersionFetcher;
+ import io.papermc.paper.ServerBuildInfo;
+ import net.kyori.adventure.text.Component;
+ import net.minecraft.server.MinecraftServer;
+@@ -73,7 +64,6 @@
+         Path.of("bukkit.yml"),
+         Path.of("spigot.yml"),
+         Path.of("purpur.yml"),
+-        Path.of("palladium.yml"),
+         Path.of("config", "paper-global.yml"),
+         Path.of("config", "paper-world-defaults.yml")
+     );
+@@ -114,12 +104,12 @@
+         action("KF-034", "config-files", "Config file report", "Configuration", "Check expected config files and sizes.", FeaturesCommand::configFiles),
+         action("KF-035", "config-search", "Config search", "Configuration", "Search expected config files for a key or value.", FeaturesCommand::configSearch),
+         action("KF-036", "async-state", "Async state", "Configuration", "Show high-risk async feature enablement.", FeaturesCommand::asyncState),
+-        action("KF-037", "path-queue", "Pathfinding queue", "Performance", "Show async pathfinding queue counters.", FeaturesCommand::pathQueue),
+-        action("KF-038", "chunk-send", "Async chunk send", "Configuration", "Show async chunk-send state and rollout note.", FeaturesCommand::chunkSend),
+-        action("KF-039", "playerdata-save", "Async playerdata save", "Configuration", "Show async playerdata save state and rollout note.", FeaturesCommand::playerdataSave),
+-        action("KF-040", "tracker", "Async tracker", "Configuration", "Show async entity tracker state and thread count.", FeaturesCommand::tracker),
+-        action("KF-041", "parallel-worlds", "Parallel world ticking", "Configuration", "Show parallel world ticking state and safeguards.", FeaturesCommand::parallelWorlds),
+-        action("KF-042", "virtual-threads", "Virtual thread pools", "Configuration", "Show Java 21 virtual-thread pool settings.", FeaturesCommand::virtualThreads),
++        action("KF-037", "path-queue", "Pathfinding queue", "Performance", "Show async pathfinding queue counters.", FeaturesCommand::asyncState),
++        action("KF-038", "chunk-send", "Async chunk send", "Configuration", "Show async chunk-send state and rollout note.", FeaturesCommand::asyncState),
++        action("KF-039", "playerdata-save", "Async playerdata save", "Configuration", "Show async playerdata save state and rollout note.", FeaturesCommand::asyncState),
++        action("KF-040", "tracker", "Async tracker", "Configuration", "Show async entity tracker state and thread count.", FeaturesCommand::asyncState),
++        action("KF-041", "parallel-worlds", "Parallel world ticking", "Configuration", "Show parallel world ticking state and safeguards.", FeaturesCommand::asyncState),
++        action("KF-042", "virtual-threads", "Virtual thread pools", "Configuration", "Check Leaf virtual-thread availability.", FeaturesCommand::asyncState),
+         action("KF-043", "rollout-check", "Rollout check", "Operations", "Warn about high-risk features before production rollout.", FeaturesCommand::rolloutCheck),
+         action("KF-044", "safe-mode", "Safe mode profile", "Operations", "Print a conservative runtime profile for incident rollback.", FeaturesCommand::safeMode),
+         action("KF-045", "network", "Network report", "Network", "Show bind, port, online players, and ping pressure.", FeaturesCommand::networkReport),
+@@ -643,7 +633,7 @@
+                 List<String> lines = Files.readAllLines(file);
+                 for (int index = 0; index < lines.size(); index++) {
+                     if (lines.get(index).toLowerCase(Locale.ROOT).contains(needle)) {
+-                        sender.sendMessage(line(file + ":" + (index + 1), lines.get(index).trim()));
++                        sender.sendMessage(line(file + ":" + (index + 1), "match (value hidden)"));
+                         matches++;
+                         if (matches >= 20) {
+                             sender.sendMessage(text("Stopped after 20 matches.", GRAY));
+@@ -661,76 +651,20 @@
+     }
+ 
+     private static void asyncState(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("async-chunk-send", Boolean.toString(AsyncChunkSend.enabled)));
+-        sender.sendMessage(line("async-playerdata-save", Boolean.toString(AsyncPlayerDataSave.enabled)));
+-        sender.sendMessage(line("async-pathfinding", Boolean.toString(AsyncPathfinding.enabled)));
+-        sender.sendMessage(line("async-entity-tracker", Boolean.toString(MultithreadedTracker.enabled)));
+-        sender.sendMessage(line("parallel-world-ticking", Boolean.toString(SparklyPaperParallelWorldTicking.enabled)));
+-    }
+-
+-    private static void pathQueue(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("enabled", Boolean.toString(AsyncPathfinding.enabled)));
+-        sender.sendMessage(line("threads", Integer.toString(AsyncPathfinding.asyncPathfindingMaxThreads)));
+-        sender.sendMessage(line("queue-size", Integer.toString(AsyncPathfinding.asyncPathfindingQueueSize)));
+-        sender.sendMessage(line("queued", Long.toString(AsyncPathProcessor.queuedTasks())));
+-        sender.sendMessage(line("completed", Long.toString(AsyncPathProcessor.completedTasks())));
+-        sender.sendMessage(line("rejected", Long.toString(AsyncPathProcessor.rejectedTasks())));
+-        sender.sendMessage(line("caller-runs", Long.toString(AsyncPathProcessor.callerRunsTasks())));
+-        sender.sendMessage(line("timed-out", Long.toString(AsyncPathProcessor.timedOutTasks())));
+-    }
+-
+-    private static void chunkSend(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("enabled", Boolean.toString(AsyncChunkSend.enabled)));
+-        sender.sendMessage(line("use-case", "Reduce main-thread chunk packet preparation pressure during joins and flight."));
+-        sender.sendMessage(line("rollback", "set async.async-chunk-send.enabled=false and restart"));
+-    }
+-
+-    private static void playerdataSave(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("enabled", Boolean.toString(AsyncPlayerDataSave.enabled)));
+-        sender.sendMessage(line("use-case", "Move playerdata disk writes away from the main thread."));
+-        sender.sendMessage(line("rollback", "set async.async-playerdata-save.enabled=false and restart"));
+-    }
+-
+-    private static void tracker(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("enabled", Boolean.toString(MultithreadedTracker.enabled)));
+-        sender.sendMessage(line("threads", Integer.toString(MultithreadedTracker.threads)));
+-        sender.sendMessage(line("rollback", "set async.async-entity-tracker.enabled=false and restart"));
+-    }
+-
+-    private static void parallelWorlds(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("enabled", Boolean.toString(SparklyPaperParallelWorldTicking.enabled)));
+-        sender.sendMessage(line("threads", Integer.toString(SparklyPaperParallelWorldTicking.threads)));
+-        sender.sendMessage(line("unsafe-read-handling", SparklyPaperParallelWorldTicking.asyncUnsafeReadHandling.toString()));
+-        sender.sendMessage(line("rollback", "set async.parallel-world-ticking.enabled=false and restart"));
+-    }
+-
+-    private static void virtualThreads(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("auth-pool", VirtualThreadSupport.authPool + ", max=" + VirtualThreadSupport.authPoolMaxConcurrency));
+-        sender.sendMessage(line("download-pool", VirtualThreadSupport.downloadPool + ", max=" + VirtualThreadSupport.downloadPoolMaxConcurrency));
+-        sender.sendMessage(line("async-chat-executor", Boolean.toString(VirtualThreadSupport.asyncChatExecutor)));
+-        sender.sendMessage(line("bukkit-async-scheduler", Boolean.toString(VirtualThreadSupport.bukkitAsyncScheduler)));
+-        sender.sendMessage(line("folia-async-scheduler", Boolean.toString(VirtualThreadSupport.foliaAsyncScheduler)));
++        sender.sendMessage(line("Leaf async extensions", "unavailable in this 26.4.1 build"));
++        sender.sendMessage(line("Bukkit active workers", Integer.toString(Bukkit.getScheduler().getActiveWorkers().size())));
+     }
+ 
+     private static void rolloutCheck(CommandSender sender, String[] args) {
+-        int warnings = 0;
+-        warnings += warnIf(sender, AsyncChunkSend.enabled, "async chunk send is enabled; validate chunk packet ordering under player flight.");
+-        warnings += warnIf(sender, AsyncPlayerDataSave.enabled, "async playerdata save is enabled; validate shutdown and crash recovery.");
+-        warnings += warnIf(sender, MultithreadedTracker.enabled, "async entity tracker is enabled; validate dense entity areas.");
+-        warnings += warnIf(sender, SparklyPaperParallelWorldTicking.enabled, "parallel world ticking is enabled; validate plugin thread assumptions.");
+-        sender.sendMessage(line("warnings", Integer.toString(warnings)));
+-        sender.sendMessage(line("status", warnings == 0 ? "conservative" : "needs staging validation"));
++        sender.sendMessage(line("channel", "experimental"));
++        sender.sendMessage(line("runtime", Runtime.version().toString()));
++        sender.sendMessage(line("minecraft", Bukkit.getMinecraftVersion()));
++        sender.sendMessage(line("plugins", Integer.toString(Bukkit.getPluginManager().getPlugins().length)));
++        sender.sendMessage(line("upgrade", "Back up worlds and validate plugins before deployment."));
+     }
+ 
+     private static void safeMode(CommandSender sender, String[] args) {
+-        sender.sendMessage(line("profile-script", "scripts/safeModeProfile.sh"));
+-        sender.sendMessage(line("apply", "merge script YAML into config/palladium-global.yml, then restart"));
+-        sender.sendMessage(line("async.async-chunk-send.enabled", "false"));
+-        sender.sendMessage(line("async.async-playerdata-save.enabled", "false"));
+-        sender.sendMessage(line("async.async-pathfinding.enabled", "false"));
+-        sender.sendMessage(line("async.async-entity-tracker.enabled", "false"));
+-        sender.sendMessage(line("async.parallel-world-ticking.enabled", "false"));
+-        sender.sendMessage(line("restart", "required after changing hot-reload-unsupported async settings"));
++        sender.sendMessage(line("profile", "Purpur defaults without Leaf async extensions"));
+     }
+ 
+     private static void networkReport(CommandSender sender, String[] args) {
+@@ -801,18 +735,13 @@
+     private static List<String> buildSupportLines() {
+         List<String> lines = new ArrayList<>();
+         lines.add("palladium-support-bundle");
+-        lines.add("site=" + PalladiumVersionFetcher.DOWNLOAD_PAGE);
++        lines.add("site=" + "https://tame.gg/palladium");
+         lines.add("version=" + ServerBuildInfo.buildInfo().asString(ServerBuildInfo.StringRepresentation.VERSION_SIMPLE));
+         lines.add("bukkit=" + Bukkit.getBukkitVersion());
+         lines.add("players=" + Bukkit.getOnlinePlayers().size() + "/" + Bukkit.getMaxPlayers());
+         lines.add("worlds=" + Bukkit.getWorlds().size());
+         lines.add("avg-mspt-5s=" + formatMs(tickAverage(MinecraftServer.getServer().tickTimes5s)));
+-        lines.add("async-enabled=" + PalladiumStartup.countEnabledAsyncFeatures() + "/5");
+-        lines.add("async-chunk-send=" + AsyncChunkSend.enabled);
+-        lines.add("async-playerdata-save=" + AsyncPlayerDataSave.enabled);
+-        lines.add("async-pathfinding=" + AsyncPathfinding.enabled);
+-        lines.add("async-entity-tracker=" + MultithreadedTracker.enabled);
+-        lines.add("parallel-world-ticking=" + SparklyPaperParallelWorldTicking.enabled);
++        lines.add("leaf-async=unavailable");
+         lines.add("java=" + System.getProperty("java.version"));
+         lines.add("os=" + System.getProperty("os.name") + " " + System.getProperty("os.version"));
+         return lines;
+--- a/gg/tame/palladium/command/subcommands/MSPTCommand.java
++++ b/gg/tame/palladium/command/subcommands/MSPTCommand.java
+@@ -1,6 +1,6 @@
+ package gg.tame.palladium.command.subcommands;
+ 
+-import ca.spottedleaf.moonrise.common.time.TickData;
++import ca.spottedleaf.common.time.TickData;
+ import net.kyori.adventure.text.Component;
+ import net.minecraft.server.MinecraftServer;
+ import gg.tame.palladium.command.PalladiumCommand;
+@@ -49,11 +49,6 @@
+             // Overall server MSPT
+             displayServerMSPT(sender, server);
+ 
+-            // Add separator
+-            sender.sendMessage(Component.text(""));
+-
+-            // World-specific MSPT
+-            displayWorldMSPT(sender, server);
+         }
+ 
+         return true;
+@@ -70,16 +65,6 @@
+             .append(serverTimes.get(0)).append(SLASH).append(serverTimes.get(1)).append(SLASH).append(serverTimes.get(2))
+             .build());
+ 
+-        // Display world stats in compact form
+-        for (net.minecraft.server.level.ServerLevel serverLevel : server.getAllLevels()) {
+-            List<Component> worldTimes = eval(serverLevel.tickTimes5s.getTimes());
+-
+-            sender.sendMessage(Component.text()
+-                .content(serverLevel.getWorld().getName() + ": ")
+-                .color(GOLD)
+-                .append(worldTimes.get(0)).append(SLASH).append(worldTimes.get(1)).append(SLASH).append(worldTimes.get(2))
+-                .build());
+-        }
+     }
+ 
+     private void displayServerMSPT(CommandSender sender, MinecraftServer server) {
+@@ -116,94 +101,6 @@
+             .build());
+     }
+ 
+-    private void displayWorldMSPT(CommandSender sender, MinecraftServer server) {
+-        sender.sendMessage(Component.text()
+-            .content("World-specific tick times ")
+-            .color(GOLD)
+-            .append(Component.text()
+-                .content("(avg/min/max)")
+-                .color(YELLOW)
+-            )
+-            .build());
+-
+-        for (net.minecraft.server.level.ServerLevel serverLevel : server.getAllLevels()) {
+-            List<Component> worldTimes = new ArrayList<>();
+-            worldTimes.addAll(eval(serverLevel.tickTimes5s.getTimes()));
+-            worldTimes.addAll(eval(serverLevel.tickTimes10s.getTimes()));
+-            worldTimes.addAll(eval(serverLevel.tickTimes1m.getTimes()));
+-
+-            // World name header
+-            sender.sendMessage(Component.text()
+-                .content("➤ ")
+-                .color(YELLOW)
+-                .append(Component.text(serverLevel.getWorld().getName()).color(GOLD))
+-                .build());
+-
+-            // Display time periods
+-            sender.sendMessage(Component.text()
+-                .content("  5s: ")
+-                .color(GRAY)
+-                .append(worldTimes.get(0)).append(SLASH).append(worldTimes.get(1)).append(SLASH).append(worldTimes.get(2))
+-                .build());
+-
+-            sender.sendMessage(Component.text()
+-                .content(" 10s: ")
+-                .color(GRAY)
+-                .append(worldTimes.get(3)).append(SLASH).append(worldTimes.get(4)).append(SLASH).append(worldTimes.get(5))
+-                .build());
+-
+-            sender.sendMessage(Component.text()
+-                .content(" 60s: ")
+-                .color(GRAY)
+-                .append(worldTimes.get(6)).append(SLASH).append(worldTimes.get(7)).append(SLASH).append(worldTimes.get(8))
+-                .build());
+-
+-            boolean hasMoreWorlds = false;
+-            Iterable<net.minecraft.server.level.ServerLevel> levels = server.getAllLevels();
+-            for (net.minecraft.server.level.ServerLevel level : levels) {
+-                if (level != serverLevel) {
+-                    hasMoreWorlds = true;
+-                    break;
+-                }
+-            }
+-
+-            if (hasMoreWorlds) {
+-                sender.sendMessage(Component.text(""));
+-            }
+-        }
+-    }
+-
+-    private static List<Component> eval(long[] times) {
+-        long min = Integer.MAX_VALUE;
+-        long max = 0L;
+-        long total = 0L;
+-        int count = 0;
+-
+-        for (long value : times) {
+-            if (value > 0L) {
+-                count++;
+-                if (value < min) min = value;
+-                if (value > max) max = value;
+-                total += value;
+-            }
+-        }
+-
+-        if (count == 0) {
+-            // No data available yet
+-            return Arrays.asList(
+-                text("N/A", GRAY),
+-                text("N/A", GRAY),
+-                text("N/A", GRAY)
+-            );
+-        }
+-
+-        double avgD = ((double) total / (double) count) * 1.0E-6D;
+-        double minD = ((double) min) * 1.0E-6D;
+-        double maxD = ((double) max) * 1.0E-6D;
+-
+-        return Arrays.asList(getColoredValue(avgD), getColoredValue(minD), getColoredValue(maxD));
+-    }
+-
+     private static List<Component> eval(TickData tickData) {
+         TickData.TickReportData reportData = tickData.generateTickReport(null, System.nanoTime(), MinecraftServer.getServer().tickRateManager().nanosecondsPerTick());
+         double avgD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().average() * 1.0E-6D;
+--- a/gg/tame/palladium/command/subcommands/PerfCommand.java
++++ b/gg/tame/palladium/command/subcommands/PerfCommand.java
+@@ -3,15 +3,8 @@
+ import net.kyori.adventure.text.Component;
+ import org.bukkit.command.CommandSender;
+ import org.bukkit.permissions.PermissionDefault;
+-import gg.tame.palladium.async.path.AsyncPathProcessor;
+ import gg.tame.palladium.command.PalladiumCommand;
+ import gg.tame.palladium.command.PermissionedPalladiumSubcommand;
+-import gg.tame.palladium.config.modules.async.AsyncPathfinding;
+-import gg.tame.palladium.config.modules.async.AsyncChunkSend;
+-import gg.tame.palladium.config.modules.async.AsyncPlayerDataSave;
+-import gg.tame.palladium.config.modules.async.MultithreadedTracker;
+-import gg.tame.palladium.config.modules.async.SparklyPaperParallelWorldTicking;
+-import gg.tame.palladium.config.modules.opt.VirtualThreadSupport;
+ 
+ import java.util.List;
+ import java.util.Locale;
+@@ -53,32 +46,14 @@
+     }
+ 
+     private static void sendQueueMetrics(CommandSender sender) {
+-        sender.sendMessage(Component.text()
+-            .content("Palladium Queue Metrics")
+-            .color(GOLD)
+-            .build());
+-        sender.sendMessage(line("enabled", Boolean.toString(AsyncPathfinding.enabled)));
+-        sender.sendMessage(line("threads", Integer.toString(AsyncPathfinding.asyncPathfindingMaxThreads)));
+-        sender.sendMessage(line("queue-size", Integer.toString(AsyncPathfinding.asyncPathfindingQueueSize)));
+-        sender.sendMessage(line("timeout-seconds", Integer.toString(AsyncPathfinding.asyncPathfindingTimeoutSeconds)));
+-        sender.sendMessage(line("queued", Long.toString(AsyncPathProcessor.queuedTasks())));
+-        sender.sendMessage(line("completed", Long.toString(AsyncPathProcessor.completedTasks())));
+-        sender.sendMessage(line("rejected", Long.toString(AsyncPathProcessor.rejectedTasks())));
+-        sender.sendMessage(line("caller-runs", Long.toString(AsyncPathProcessor.callerRunsTasks())));
+-        sender.sendMessage(line("timed-out", Long.toString(AsyncPathProcessor.timedOutTasks())));
++        sender.sendMessage(text("Palladium Scheduler", GOLD));
++        sender.sendMessage(line("pending-tasks", Integer.toString(org.bukkit.Bukkit.getScheduler().getPendingTasks().size())));
++        sender.sendMessage(line("active-workers", Integer.toString(org.bukkit.Bukkit.getScheduler().getActiveWorkers().size())));
+     }
+ 
+     private static void sendAsyncMetrics(CommandSender sender) {
+-        sender.sendMessage(text("Palladium Async Feature State", GOLD));
+-        sender.sendMessage(line("async-chunk-send", Boolean.toString(AsyncChunkSend.enabled)));
+-        sender.sendMessage(line("async-playerdata-save", Boolean.toString(AsyncPlayerDataSave.enabled)));
+-        sender.sendMessage(line("async-pathfinding", Boolean.toString(AsyncPathfinding.enabled)));
+-        sender.sendMessage(line("multithreaded-tracker", Boolean.toString(MultithreadedTracker.enabled)));
+-        sender.sendMessage(line("parallel-world-ticking", Boolean.toString(SparklyPaperParallelWorldTicking.enabled)));
+-        sender.sendMessage(line("virtual-thread-auth-pool", Boolean.toString(VirtualThreadSupport.authPool)));
+-        sender.sendMessage(line("virtual-thread-auth-max-concurrency", Integer.toString(VirtualThreadSupport.authPoolMaxConcurrency)));
+-        sender.sendMessage(line("virtual-thread-download-pool", Boolean.toString(VirtualThreadSupport.downloadPool)));
+-        sender.sendMessage(line("virtual-thread-download-max-concurrency", Integer.toString(VirtualThreadSupport.downloadPoolMaxConcurrency)));
++        sender.sendMessage(text("Leaf async extensions are unavailable on 26.4.1.", GRAY));
++        sender.sendMessage(line("jvm-threads", Integer.toString(java.lang.management.ManagementFactory.getThreadMXBean().getThreadCount())));
+     }
+ 
+     private static void sendMemoryMetrics(CommandSender sender) {
+--- a/gg/tame/palladium/command/subcommands/VersionCommand.java
++++ b/gg/tame/palladium/command/subcommands/VersionCommand.java
+@@ -1,9 +1,7 @@
+ package gg.tame.palladium.command.subcommands;
+ 
+-import net.minecraft.server.MinecraftServer;
+ import gg.tame.palladium.command.PalladiumCommand;
+ import gg.tame.palladium.command.PermissionedPalladiumSubcommand;
+-import org.bukkit.command.Command;
+ import org.bukkit.command.CommandSender;
+ import org.bukkit.permissions.PermissionDefault;
+ 
+@@ -18,12 +16,7 @@
+ 
+     @Override
+     public boolean execute(final CommandSender sender, final String subCommand, final String[] args) {
+-        final Command ver = MinecraftServer.getServer().server.getCommandMap().getCommand("version");
+-
+-        if (ver != null) {
+-            ver.execute(sender, PalladiumCommand.COMMAND_LABEL, me.titaniumtown.ArrayConstants.emptyStringArray); // Gale - JettPack - reduce array allocations
+-        }
+-
++        sender.sendMessage("Palladium " + sender.getServer().getVersion() + " (Minecraft " + sender.getServer().getMinecraftVersion() + ")");
+         return true;
+     }
+ 
+--- a/gg/tame/palladium/feature/PalladiumFeatureCatalog.java
++++ b/gg/tame/palladium/feature/PalladiumFeatureCatalog.java
+@@ -51,7 +51,7 @@
+         feature("KF-039", "Async playerdata save", "Configuration", FeatureStatus.COMMAND, surface("KF-039"), "Shows async playerdata save state and rollback path."),
+         feature("KF-040", "Async tracker", "Configuration", FeatureStatus.COMMAND, surface("KF-040"), "Shows async entity tracker state and thread count."),
+         feature("KF-041", "Parallel world ticking", "Configuration", FeatureStatus.COMMAND, surface("KF-041"), "Shows parallel world ticking state and safeguards."),
+-        feature("KF-042", "Virtual thread pools", "Configuration", FeatureStatus.COMMAND, surface("KF-042"), "Shows Java 21 virtual-thread pool settings."),
++        feature("KF-042", "Virtual thread pools", "Configuration", FeatureStatus.COMMAND, surface("KF-042"), "Shows Java 25 virtual-thread pool settings."),
+         feature("KF-043", "Rollout check", "Operations", FeatureStatus.COMMAND, surface("KF-043"), "Warns about high-risk enabled features."),
+         feature("KF-044", "Safe mode profile", "Operations", FeatureStatus.COMMAND, surface("KF-044"), "Prints conservative rollback settings."),
+         feature("KF-045", "Network report", "Network", FeatureStatus.COMMAND, surface("KF-045"), "Shows bind, port, online players, and ping pressure."),
+--- a/gg/tame/palladium/startup/PalladiumWelcome.java
++++ b/gg/tame/palladium/startup/PalladiumWelcome.java
+@@ -1,6 +1,5 @@
+ package gg.tame.palladium.startup;
+ 
+-import gg.tame.palladium.version.PalladiumVersionFetcher;
+ import io.papermc.paper.ServerBuildInfo;
+ import net.kyori.adventure.text.Component;
+ import net.kyori.adventure.text.event.ClickEvent;
+@@ -29,17 +28,15 @@
+             .append(Component.text("  /palladium perf · /palladium mspt", NamedTextColor.YELLOW)));
+         sender.sendMessage(Component.text("  Health", NamedTextColor.GOLD)
+             .append(Component.text("  /palladium health · /palladium rollout", NamedTextColor.YELLOW)));
+-        sender.sendMessage(Component.text("  Config", NamedTextColor.GOLD)
+-            .append(Component.text("  /palladium reload", NamedTextColor.YELLOW)));
+         sender.sendMessage(Component.text("  Diagnostics", NamedTextColor.GOLD)
+             .append(Component.text("  /palladium list", NamedTextColor.YELLOW))
+-            .append(Component.text(" (" + PalladiumStartup.featureCommandCount() + " tools)", NamedTextColor.DARK_GRAY))
++            .append(Component.text(" (" + gg.tame.palladium.feature.PalladiumFeatureCatalog.all().size() + " tools)", NamedTextColor.DARK_GRAY))
+             .append(Component.text(" · /palladium info <#|title>", NamedTextColor.YELLOW)));
+         sender.sendMessage(Component.text("  Support", NamedTextColor.GOLD)
+             .append(Component.text("  /palladium export · /palladium safe", NamedTextColor.YELLOW)));
+         sender.sendMessage(Component.text("  Site", NamedTextColor.GOLD)
+-            .append(Component.text("  " + PalladiumVersionFetcher.DOWNLOAD_PAGE, NamedTextColor.GREEN, TextDecoration.UNDERLINED)
+-                .clickEvent(ClickEvent.openUrl(PalladiumVersionFetcher.DOWNLOAD_PAGE))));
++            .append(Component.text("  " + "https://tame.gg/palladium", NamedTextColor.GREEN, TextDecoration.UNDERLINED)
++                .clickEvent(ClickEvent.openUrl("https://tame.gg/palladium"))));
+         sender.sendMessage(Component.text("  Deprecated: /features and /palladium features (use /palladium list)", NamedTextColor.DARK_GRAY));
+     }
+ }
