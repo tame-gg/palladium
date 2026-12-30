@@ -615,17 +615,17 @@ index 5c1306ac6eb620a38ed5ef3632b611214e1d5dcd..fbd9aac889f320eefcb8f9c815c19e49
 +                    We do not want people to report thread issues to Paper,
 +                    but we do want people to report thread issues to Gale.
 +                    */
-+                    logger.log(Level.SEVERE, "The server has stopped responding! This is (probably) not a Paper bug. This could be a Leaf bug."); // Paper // Leaf - Rebrand
++                    logger.log(Level.SEVERE, "Palladium has stopped responding. Check the thread dump for blocked plugins."); // Paper // Leaf - Rebrand
 +                    // Gale end - branding changes
                      logger.log(Level.SEVERE, "If you see a plugin in the Server thread dump below, then please report it to that author");
                      logger.log(Level.SEVERE, "\t *Especially* if it looks like HTTP or MySQL operations are occurring");
                      logger.log(Level.SEVERE, "If you see a world save or edit, then it means you did far more than your server can handle at once");
                      logger.log(Level.SEVERE, "\t If this is the case, consider increasing timeout-time in spigot.yml but note that this will replace the crash with LARGE lag spikes");
 -                    logger.log(Level.SEVERE, "If you are unsure or still think this is a Paper bug, please report this to https://github.com/PaperMC/Paper/issues");
-+                    logger.log(Level.SEVERE, "If you are unsure or think this is a Leaf bug, please report this to https://github.com/Winds-Studio/Leaf/issues - and if you think this is a Paper bug, please report this to https://github.com/PaperMC/Paper/issues"); // Gale - branding changes // Leaf - Rebrand
++                    logger.log(Level.SEVERE, "Report reproducible server issues at https://github.com/tame-gg/Palladium/issues"); // Palladium
                      logger.log(Level.SEVERE, "Be sure to include ALL relevant console errors and Minecraft crash reports");
 -                    logger.log(Level.SEVERE, "Paper version: " + Bukkit.getServer().getVersion());
-+                    logger.log(Level.SEVERE, "Leaf version: " + Bukkit.getServer().getVersion()); // Gale - branding changes // Leaf - Rebrand
++                    logger.log(Level.SEVERE, "Palladium version: " + Bukkit.getServer().getVersion()); // Gale - branding changes // Leaf - Rebrand
  
                      if (net.minecraft.world.level.Level.lastPhysicsProblem != null) {
                          logger.log(Level.SEVERE, "------------------------------");
@@ -639,14 +639,14 @@ index 5c1306ac6eb620a38ed5ef3632b611214e1d5dcd..fbd9aac889f320eefcb8f9c815c19e49
 +                    We do not want people to report thread issues to Paper,
 +                    but we do want people to report thread issues to Gale.
 +                    */
-+                    logger.log(Level.SEVERE, "--- DO NOT REPORT THIS TO PAPER - If you think this is a Leaf bug, please report it at https://github.com/Winds-Studio/Leaf/issues - THIS IS NOT A PAPER BUG OR CRASH - " + Bukkit.getServer().getVersion() + " ---"); // Leaf - Rebrand
++                    logger.log(Level.SEVERE, "For Palladium support, include this thread dump and server version at https://github.com/tame-gg/Palladium/issues | " + Bukkit.getServer().getVersion()); // Palladium
 +                    // Gale end - branding changes
                      logger.log(Level.SEVERE, "The server has not responded for " + (currentTime - lastTick) / 1000 + " seconds! Creating thread dump");
                  }
                  // Paper end - Different message for short timeout
                  logger.log(Level.SEVERE, "------------------------------");
 -                logger.log(Level.SEVERE, "Server thread dump (Look for plugins here before reporting to Paper!):"); // Paper
-+                logger.log(Level.SEVERE, "Server thread dump (Look for plugins here before reporting to Leaf!):"); // Paper // Gale - branding changes // Leaf - Rebrand
++                logger.log(Level.SEVERE, "Server thread dump (Look for plugins here before reporting to Palladium!):"); // Paper // Gale - branding changes // Leaf - Rebrand
                  FeatureHooks.dumpAllChunkLoadInfo(MinecraftServer.getServer(), isLongTimeout); // Paper - log detailed tick information
                  WatchdogThread.dumpThread(ManagementFactory.getThreadMXBean().getThreadInfo(MinecraftServer.getServer().serverThread.threadId(), Integer.MAX_VALUE), logger);
                  logger.log(Level.SEVERE, "------------------------------");
@@ -660,7 +660,7 @@ index 5c1306ac6eb620a38ed5ef3632b611214e1d5dcd..fbd9aac889f320eefcb8f9c815c19e49
 +                    We do not want people to report thread issues to Paper,
 +                    but we do want people to report thread issues to Gale.
 +                    */
-+                    logger.log(Level.SEVERE, "--- DO NOT REPORT THIS TO PAPER - If you think this is a Leaf bug, please report it at https://github.com/Winds-Studio/Leaf/issues - THIS IS NOT A PAPER BUG OR CRASH ---"); // Leaf - Rebrand
++                    logger.log(Level.SEVERE, "For Palladium support, include this thread dump and server version at https://github.com/tame-gg/Palladium/issues"); // Palladium
 +                    // Gale end - branding changes
                  }
  

@@ -26,13 +26,14 @@ index db5fb9141332ac9b7021e543973391759c993ccf..dbfc6c22ba706abaa302c1ddc3b00aa4
          final boolean success = entityType.getCategory() != MobCategory.MISC
          // Paper end - PreCreatureSpawnEvent
              && (
-@@ -721,6 +725,8 @@ public final class NaturalSpawner {
-         LevelChunk chunk
+@@ -721,7 +725,9 @@ public final class NaturalSpawner {
+         final boolean spawnDataSelectedHere
      ) {
          EntityType<?> entityType = data.type();
 +        // Leaf start - Skip PreCreatureSpawnEvent if no listeners
-+        if (com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList().getRegisteredListeners().length != 0) {
          // Paper start - PreCreatureSpawnEvent
+         final boolean hasPreSpawnEventListeners = com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList().getRegisteredListeners().length != 0;
++        if (hasPreSpawnEventListeners) {
          com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
              org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
 @@ -732,6 +738,8 @@ public final class NaturalSpawner {

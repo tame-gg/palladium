@@ -30,7 +30,7 @@ index 225a88c6976de91b9115471e7942e5585e392ec4..8a023f1025b6f4d7edad548c6c958b15
 +    @Override
 +    @Deprecated(forRemoval = true)
 +    public CompletableFuture<ItemStack> getSkullAsynchronously() {
-+        org.apache.logging.log4j.LogManager.getLogger("Leaf")
++        org.apache.logging.log4j.LogManager.getLogger("Palladium")
 +            .warn("You should not use this method: Player#getSkullAsynchronously(), cause low performance, " +
 +                "and will be removed in the future.");
 +        java.util.concurrent.ExecutorService executorService = java.util.concurrent.Executors.newCachedThreadPool();

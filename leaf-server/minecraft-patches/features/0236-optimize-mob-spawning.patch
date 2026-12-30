@@ -9,6 +9,8 @@ Changes:
 - Avoid getChunk calls if its position is same as the chunk used for mob spawning
 - Don't sync load chunks for mob spawning checks
 - Fix data race in async mob spawning by adding chunk position to the mob count map then apply result on server thread.
+- Skip the redundant spawn-list lookup on first selection when no PreCreatureSpawnEvent listeners are installed.
+  Backport by MrlingXD: https://github.com/Winds-Studio/Leaf/commit/d2ef60bf2ee05bac90637280f30273a8308a6b3a
 
 Generally faster than the non-async approach
 iterate over all entities, get their chunk, and increment the count
@@ -260,7 +262,7 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
          }
  
          return 0; // Paper PR - throttle failed spawn attempts
-@@ -269,44 +271,83 @@ public final class NaturalSpawner {
+@@ -269,44 +271,84 @@ public final class NaturalSpawner {
          MobCategory category, ServerLevel level, ChunkAccess chunk, BlockPos pos, NaturalSpawner.SpawnPredicate filter, NaturalSpawner.AfterSpawnCallback callback, final int maxSpawns, final @Nullable Consumer<Entity> trackEntity
          // Paper PR start - throttle failed spawn attempts
      ) {
@@ -352,7 +354,9 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
 +                    if (d2 != Double.POSITIVE_INFINITY) { // Leaf - optimize mob spawning
 +                        //double d2 = nearestPlayer.distanceToSqr(d, y, d1); // Leaf - optimize mob spawning
 +                        if ((ChunkPos.asLong(mutableBlockPos) == chunk.coordinateKey || level.isLoadedAndInBounds(mutableBlockPos)) && isRightDistanceToPlayerAndSpawnPoint(level, chunk, mutableBlockPos, d2)) { // Paper - don't load chunks for mob spawn // Leaf - optimize mob spawning
-                             if (spawnerData == null) {
+-                            if (spawnerData == null) {
++                            final boolean spawnDataSelectedHere = spawnerData == null; // Palladium - optimize mob spawning
++                            if (spawnDataSelectedHere) { // Palladium - optimize mob spawning
 -                                Optional<MobSpawnSettings.SpawnerData> randomSpawnMobAt = getRandomSpawnMobAt(
 -                                    level, structureManager, generator, category, level.random, mutableBlockPos
 +                                Optional<MobSpawnSettings.SpawnerData> randomSpawnMobAt = getRandomSpawnMobAtWithChunk( // Leaf - optimize mob spawning
@@ -360,16 +364,16 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
                                  );
                                  if (randomSpawnMobAt.isEmpty()) {
                                      break;
-@@ -317,7 +358,7 @@ public final class NaturalSpawner {
+@@ -317,7 +359,7 @@ public final class NaturalSpawner {
                              }
  
                              // Paper start - PreCreatureSpawnEvent
 -                            PreSpawnStatus doSpawning = isValidSpawnPostitionForType(level, category, structureManager, generator, spawnerData, mutableBlockPos, d2);
-+                            PreSpawnStatus doSpawning = isValidSpawnPostitionForTypeWithChunk(level, category, structureManager, generator, spawnerData, mutableBlockPos, d2, levelChunk); // Leaf - optimize mob spawning
++                            PreSpawnStatus doSpawning = isValidSpawnPostitionForTypeWithChunk(level, category, structureManager, generator, spawnerData, mutableBlockPos, d2, levelChunk, spawnDataSelectedHere); // Leaf - optimize mob spawning
                              // Paper start - per player mob count backoff
                              if (doSpawning == PreSpawnStatus.ABORT || doSpawning == PreSpawnStatus.CANCELLED) {
                                  level.getChunkSource().chunkMap.updateFailurePlayerMobTypeMap(mutableBlockPos.getX() >> 4, mutableBlockPos.getZ() >> 4, category);
-@@ -477,7 +518,11 @@ public final class NaturalSpawner {
+@@ -477,7 +519,11 @@ public final class NaturalSpawner {
      }
  
      public static boolean isInNetherFortressBounds(BlockPos pos, ServerLevel level, MobCategory category, StructureManager structureManager) {
@@ -382,7 +386,7 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
              Structure structure = structureManager.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(BuiltinStructures.FORTRESS);
              return structure != null && structureManager.getStructureAt(pos, structure).isValid();
          } else {
-@@ -486,11 +531,12 @@ public final class NaturalSpawner {
+@@ -486,11 +532,12 @@ public final class NaturalSpawner {
      }
  
      private static BlockPos getRandomPosWithin(Level level, LevelChunk chunk) {
@@ -398,7 +402,7 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
          return new BlockPos(i, i3, i1);
      }
  
-@@ -611,6 +657,116 @@ public final class NaturalSpawner {
+@@ -611,6 +658,119 @@ public final class NaturalSpawner {
          boolean test(EntityType<?> entityType, BlockPos pos, ChunkAccess chunk);
      }
  
@@ -452,10 +456,12 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
 +        MobSpawnSettings.SpawnerData data,
 +        BlockPos.MutableBlockPos pos,
 +        double distance,
-+        LevelChunk chunk
++        LevelChunk chunk,
++        final boolean spawnDataSelectedHere
 +    ) {
 +        EntityType<?> entityType = data.type();
 +        // Paper start - PreCreatureSpawnEvent
++        final boolean hasPreSpawnEventListeners = com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList().getRegisteredListeners().length != 0;
 +        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
 +            org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
 +            org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(entityType), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
@@ -473,7 +479,8 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
 +                || !(distance > entityType.getCategory().getDespawnDistance() * entityType.getCategory().getDespawnDistance())
 +        )
 +            && entityType.canSummon()
-+            && mobsAtWithChunk(level, structureManager, generator, category, pos, null, chunk).contains(data)
++            && ((spawnDataSelectedHere && !hasPreSpawnEventListeners)
++                || mobsAtWithChunk(level, structureManager, generator, category, pos, null, chunk).contains(data))
 +            && SpawnPlacements.isSpawnPositionOk(entityType, level, pos)
 +            && SpawnPlacements.checkSpawnRules(entityType, level, EntitySpawnReason.NATURAL, pos, level.random)
 +            && level.noCollision(entityType.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
@@ -515,7 +522,7 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
      public static class SpawnState {
          private final int spawnableChunkCount;
          private final Object2IntOpenHashMap<MobCategory> mobCategoryCounts;
-@@ -620,18 +776,31 @@ public final class NaturalSpawner {
+@@ -620,18 +780,31 @@ public final class NaturalSpawner {
          private @Nullable BlockPos lastCheckedPos;
          private @Nullable EntityType<?> lastCheckedType;
          private double lastCharge;
@@ -547,7 +554,7 @@ index 0cb3e9f4e51f30fc21c50eeb96ff1bb8a8894ca5..d49df249e3da312aa78f98f86d37d99a
          }
  
          private boolean canSpawn(EntityType<?> entityType, BlockPos pos, ChunkAccess chunk) {
-@@ -688,5 +857,32 @@ public final class NaturalSpawner {
+@@ -688,5 +861,32 @@ public final class NaturalSpawner {
          boolean canSpawnForCategoryLocal(MobCategory category, ChunkPos chunkPos) {
              return this.localMobCapCalculator.canSpawn(category, chunkPos) || SharedConstants.DEBUG_IGNORE_LOCAL_MOB_CAP;
          }

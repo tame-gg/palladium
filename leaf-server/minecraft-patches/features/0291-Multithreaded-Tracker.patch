@@ -156,7 +156,7 @@ index 0c2979e431b23c27b91b4661162f512e68191cd3..2316934906cc9dfaf7b5518beaa72a58
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -1980,6 +1980,8 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
-         // Leaf end - SparklyPaper - parallel world ticking
+         this.pwt$submitOrder.clear(); // Leaf - SparklyPaper - parallel world ticking - Submit heaviest worlds first when worlds exceed PWT threads
          this.isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
  
 +        if (gg.tame.palladium.config.modules.async.MultithreadedTracker.enabled) { for (ServerLevel world : getAllLevels()) { world.palladium$asyncTracker.onTickEnd(); } } // Leaf - Multithreaded tracker

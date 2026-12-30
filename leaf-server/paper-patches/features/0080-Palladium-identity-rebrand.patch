@@ -27,16 +27,16 @@ diff --git a/src/main/java/io/papermc/paper/ServerBuildInfoImpl.java b/src/main/
 index ca846f76d5ff53c547e1ce943e4e68cf4d5aa046..ca846f76d5ff53c547e1ce943e4e68cf4d5aa046 100644
 --- a/src/main/java/io/papermc/paper/ServerBuildInfoImpl.java
 +++ b/src/main/java/io/papermc/paper/ServerBuildInfoImpl.java
-@@ -34,6 +34,8 @@ public record ServerBuildInfoImpl(
+@@ -34,6 +34,7 @@ public record ServerBuildInfoImpl(
      // Leaf start - Rebrand
      private static final String BRAND_PUFFERFISH_NAME = "Pufferfish";
      private static final String BRAND_PURPUR_NAME = "Purpur";
 +    private static final String BRAND_PALLADIUM_NAME = "Palladium";
 +    private static final Key BRAND_PALLADIUM_ID = Key.key("tamegg", "palladium");
-     private static final String BRAND_LEAF_NAME = "Leaf";
+-    private static final String BRAND_LEAF_NAME = "Leaf";
      // Leaf end - Rebrand
  
-@@ -45,9 +47,9 @@ public record ServerBuildInfoImpl(
+@@ -45,9 +46,9 @@ public record ServerBuildInfoImpl(
          this(
              getManifestAttribute(manifest, ATTRIBUTE_BRAND_ID)
                  .map(Key::key)
@@ -48,7 +48,7 @@ index ca846f76d5ff53c547e1ce943e4e68cf4d5aa046..ca846f76d5ff53c547e1ce943e4e68cf
              SharedConstants.getCurrentVersion().id(),
              SharedConstants.getCurrentVersion().name(),
              getManifestAttribute(manifest, ATTRIBUTE_BUILD_NUMBER)
-@@ -61,7 +63,8 @@ public record ServerBuildInfoImpl(
+@@ -61,7 +62,8 @@ public record ServerBuildInfoImpl(
          return brandId.equals(this.brandId)
              || brandId.equals(BRAND_PAPER_ID)
              || brandId.equals(BRAND_GALE_ID) // Gale - branding changes

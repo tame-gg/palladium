@@ -5,6 +5,7 @@ public final class PalladiumConstants {
     private PalladiumConstants() {
     }
 
+    public static final boolean DISABLE_VANILLA_DEBUG_FEATURE = systemPropertyEnabled("Palladium.disable-vanilla-debug-feature", "Leaf.disable-vanilla-debug-feature");
     public static final boolean DISABLE_VANILLA_PROFILER = systemPropertyEnabled("Palladium.disable-vanilla-profiler", "Leaf.disable-vanilla-profiler");
     public static final boolean ENABLE_FMA = systemPropertyEnabled("Palladium.enableFMA", "Leaf.enableFMA");
     public static final boolean ENABLE_IO_URING = systemPropertyEnabled("Palladium.enable-io-uring", "Leaf.enable-io-uring");
